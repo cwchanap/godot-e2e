@@ -9,10 +9,10 @@
 
 File: `.github/workflows/ci.yml`.
 
-- [ ] Add a two-value `strategy.matrix.godot: ["4.5.1", "4.7.2"]` and `fail-fast: false` to the existing linux/windows jobs. Name jobs by OS and matrix version; set setup-godot version from the matrix, retain use-dotnet, .NET 8 and existing cache/default checkout paths. Hosted runner isolation is sufficient; do not restore generated project caches.
-- [ ] Change all four upload-artifact names to include matrix version, e.g. linux-4.7.2-csharp-testresults and linux-4.7.2-test-artifacts. Keep existing upload conditions/paths. Restrict the existing Linux package contract to 4.5.1 only. Preserve both release.needs entries and stable-tag gate.
-- [ ] Include the minimal inline version guard and post-bootstrap rebuild below in this first implementation commit so the first four-cell run has deterministic engine/SDK evidence (no separate guard/test infrastructure). Push and inspect the four cells before spending time on other changes; investigate actual setup/import/runtime failures rather than assuming compatibility.
-- [ ] In each Resolve Godot executable Bash step, resolve `godot_path`, preserve Windows native-path conversion, write GODOT_BIN to GITHUB_ENV and use the local shell variable in that same step (GITHUB_ENV is not immediately effective). Example guard, with the existing resolution preceding it:
+- [x] Add a two-value `strategy.matrix.godot: ["4.5.1", "4.7.2"]` and `fail-fast: false` to the existing linux/windows jobs. Name jobs by OS and matrix version; set setup-godot version from the matrix, retain use-dotnet, .NET 8 and existing cache/default checkout paths. Hosted runner isolation is sufficient; do not restore generated project caches.
+- [x] Change all four upload-artifact names to include matrix version, e.g. linux-4.7.2-csharp-testresults and linux-4.7.2-test-artifacts. Keep existing upload conditions/paths. Restrict the existing Linux package contract to 4.5.1 only. Preserve both release.needs entries and stable-tag gate.
+- [x] Include the minimal inline version guard and post-bootstrap rebuild below in this first implementation commit so the first four-cell run has deterministic engine/SDK evidence (no separate guard/test infrastructure). Push and inspect the four cells before spending time on other changes; investigate actual setup/import/runtime failures rather than assuming compatibility.
+- [x] In each Resolve Godot executable Bash step, resolve `godot_path`, preserve Windows native-path conversion, write GODOT_BIN to GITHUB_ENV and use the local shell variable in that same step (GITHUB_ENV is not immediately effective). Example guard, with the existing resolution preceding it:
 
 ```bash
 version="$("$godot_path" --version)"
@@ -21,7 +21,7 @@ case "$version" in "${{ matrix.godot }}.stable.mono."*) ;; *) echo "Expected ${{
 ```
 
   Explicit bash shell failure handling must propagate an unsuccessful invocation. Exact patch and mono check, not substring or PATH fallback.
-- [ ] Preserve pre-bootstrap root C# build; after the existing Bootstrap GdUnit4 step, use one Bash rebuild step per OS with explicit fail-fast SDK and TFM checks. This is not a custom SDK override. For the current single-target fixture use fixed-string matching so dots in the version cannot be interpreted as regex wildcards:
+- [x] Preserve pre-bootstrap root C# build; after the existing Bootstrap GdUnit4 step, use one Bash rebuild step per OS with explicit fail-fast SDK and TFM checks. This is not a custom SDK override. For the current single-target fixture use fixed-string matching so dots in the version cannot be interpreted as regex wildcards:
 
 ```bash
 git diff -- GodotE2E.csproj
@@ -31,21 +31,21 @@ dotnet build GodotE2E.csproj
 ```
 
   Both assertions must pass before rebuilding; either mismatch fails CI, not merely logs a warning. Verify the 4.7.2 editor's rewrite and unchanged 4.5.1 baseline in the first matrix run. If editor fails to upgrade or import/build fails, investigate before marking green. Keep checked-in fixture pin and consumer client project unchanged.
-- [ ] Retain existing clean GDScript-only import check, GDScript unit/integration suites, C# suites, expected-failure status-100 harness with five file checks, always-run survivor scan, Linux Xvfb and Windows native execution. No continue-on-error or release bypass. Use Actions logs for build/import diagnostics.
+- [x] Retain existing clean GDScript-only import check, GDScript unit/integration suites, C# suites, expected-failure status-100 harness with five file checks, always-run survivor scan, Linux Xvfb and Windows native execution. No continue-on-error or release bypass. Use Actions logs for build/import diagnostics.
 
 ## 2. Minimal screenshot check
 
 File: `tests/integration/failure_artifact_test.gd`.
 
-- [ ] Next to the existing screenshot existence assertion, load the file with `Image.load_from_file` and assert that it is non-null/nonempty (positive dimensions); guard dereference if load fails. This exercises the same server PNG generation used by C#. Keep existing file-set assertions and C# tests unchanged. No C# PNG parser or new fixture methods.
-- [ ] Confirm existing `test_real_input_and_click_update_remote_fixture_state` and `FacadeDrivesRealFixtureGameplay` execute in every lane and pass, along with existing lifecycle and diagnostic tests. They already assert the requested state transitions and exit; do not rewrite them. The explicit validated GODOT_BIN proves executable selection; the existing hello version can be logged if needed for troubleshooting without new public API or env variable.
+- [x] Next to the existing screenshot existence assertion, load the file with `Image.load_from_file` and assert that it is non-null/nonempty (positive dimensions); guard dereference if load fails. This exercises the same server PNG generation used by C#. Keep existing file-set assertions and C# tests unchanged. No C# PNG parser or new fixture methods.
+- [x] Confirm existing `test_real_input_and_click_update_remote_fixture_state` and `FacadeDrivesRealFixtureGameplay` execute in every lane and pass, along with existing lifecycle and diagnostic tests. They already assert the requested state transitions and exit; do not rewrite them. The explicit validated GODOT_BIN proves executable selection; the existing hello version can be logged if needed for troubleshooting without new public API or env variable.
 
 ## 3. Documentation and final gate
 
 File: `README.md`.
 
-- [ ] Document Linux/Windows 4.5.1 and 4.7.2 .NET CI, retained Godot 4.5 minimum/.NET 8 baseline and existing pins. Advise one local worktree per engine. Explain that the 4.7.2 editor rewrites the root fixture csproj SDK, that the fixture must be rebuilt after import, and that generated changes must not be committed. Explain version-qualified artifacts and link the separate MCP follow-up [HPA-1083](https://linear.app/cwchanap/issue/HPA-1083/godot-mcp-add-packaged-godot-472-net-runtime-compatibility-smoke).
-- [ ] Run final CI on the same PR; inspect four job results, logs and reports via GitHub MCP. Validate workflow syntax and release dependencies; no release tag or controlled-failure branch needed. Keep diff limited to workflow, screenshot assertion and README (plus planning docs). No engine/package minimum bump or generated files.
+- [x] Document Linux/Windows 4.5.1 and 4.7.2 .NET CI, retained Godot 4.5 minimum/.NET 8 baseline and existing pins. Advise one local worktree per engine. Explain that the 4.7.2 editor rewrites the root fixture csproj SDK, that the fixture must be rebuilt after import, and that generated changes must not be committed. Explain version-qualified artifacts and link the separate MCP follow-up [HPA-1083](https://linear.app/cwchanap/issue/HPA-1083/godot-mcp-add-packaged-godot-472-net-runtime-compatibility-smoke).
+- [x] Run final CI on the same PR; inspect four job results, logs and reports via GitHub MCP. Validate workflow syntax and release dependencies; no release tag or controlled-failure branch needed. Keep diff limited to workflow, screenshot assertion and README (plus planning docs). No engine/package minimum bump or generated files.
 
 ## 4. End-to-end acceptance
 
@@ -63,4 +63,4 @@ The implementation agent uses GitHub MCP to retrieve CI runs/jobs/logs/artifact 
 
 Packaged MCP acceptance is explicitly deferred to [HPA-1083](https://linear.app/cwchanap/issue/HPA-1083/godot-mcp-add-packaged-godot-472-net-runtime-compatibility-smoke) in godot-mcp; not an HPA-776 gate. That task owns packaged stdio launch, version, input/state, screenshot and exit verification.
 
-Planning status: baseline green run, Godot SDK-upgrade source and installer cache key independently verified. No 4.7.2 runtime run has been executed yet. Branch protection API returned 403; rulesets are empty and reviewer reports no protection. Do not modify repository rules.
+Implementation status: complete. [PR CI run 48497109421](https://github.com/cwchanap/godot-e2e/actions/runs/48497109421) passed all four Linux/Windows 4.5.1/4.7.2 lanes. Logs showed exact stable mono versions, the 4.7.2 fixture SDK rewrite, successful SDK/TFM assertions and rebuilds, the strengthened screenshot test, gameplay/state tests, exit-100 failure harness checks, survivor scans, and version-qualified TRX artifacts. Branch protection API returned 403; rulesets are empty and reviewer reports no protection. Do not modify repository rules.
