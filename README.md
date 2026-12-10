@@ -249,14 +249,24 @@ Build `GodotE2E.csproj` before launching any main-project Godot process, so
 the editor import never has to drive the C# build.
 
 GitHub Actions runs the full gate on both Linux and Windows with Godot .NET
-4.5.1 and .NET 8: bootstrap, clean GDScript-only bootstrap contract, the
-GDScript suites, the C# suites, the intentional failure harness, a survivor
-scan (always), and — on Linux — the release package contract. Linux uses
+4.5.1 and 4.7.2 on .NET 8: bootstrap, clean GDScript-only bootstrap contract,
+the GDScript suites, the C# suites, the intentional failure harness, a survivor
+scan (always), and — on Linux 4.5.1 — the release package contract. Linux uses
 Xvfb for the child display (the C# gameplay tests launch non-headless, like
-the GDScript integration suites); both jobs use the same Bash bootstrap and
-the same GdUnit4 6.2.1 pin. Reports, `test_output`, and the C# `TestResults`
-are uploaded. Windows hosted execution remains an external CI gate; local
-macOS verification does not substitute for it.
+the GDScript integration suites); all four lanes use the same Bash bootstrap
+and the same GdUnit4 6.2.1 pin. Reports, `test_output`, and the C#
+`TestResults` are uploaded with engine-version-qualified artifact names.
+Windows hosted execution remains an external CI gate; local macOS verification
+does not substitute for it.
+
+The repository keeps the Godot .NET 4.5.1 SDK baseline in `GodotE2E.csproj`
+because Godot 4.5 remains the supported minimum. A 4.7.2 editor import rewrites
+that fixture project to the 4.7.2 SDK in its own checkout, after which CI
+verifies the effective SDK and `net8.0` target framework and rebuilds before
+running the suites. Do not commit those generated changes; use one local
+worktree per Godot version when switching engines. Packaged Godot MCP runtime
+coverage is tracked separately in
+[HPA-1083](https://linear.app/cwchanap/issue/HPA-1083/godot-mcp-add-packaged-godot-472-net-runtime-compatibility-smoke).
 
 ## Packaging and attribution
 

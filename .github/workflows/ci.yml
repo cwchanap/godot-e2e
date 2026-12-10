@@ -9,8 +9,12 @@ permissions:
 
 jobs:
   linux:
-    name: Linux
+    name: Linux (${{ matrix.godot }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.5.1", "4.7.2"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -18,7 +22,7 @@ jobs:
       - name: Install Godot .NET
         uses: chickensoft-games/setup-godot@v2.4.1
         with:
-          version: 4.5.1
+          version: ${{ matrix.godot }}
           use-dotnet: true
 
       - name: Set up .NET 8
@@ -28,7 +32,12 @@ jobs:
 
       - name: Resolve Godot executable
         shell: bash
-        run: echo "GODOT_BIN=$(command -v godot)" >> "$GITHUB_ENV"
+        run: |
+          godot_path="$(command -v godot)"
+          version="$("$godot_path" --version)"
+          echo "Godot: $version"
+          case "$version" in "${{ matrix.godot }}.stable.mono."*) ;; *) echo "Expected ${{ matrix.godot }} .NET, got $version" >&2; exit 1 ;; esac
+          echo "GODOT_BIN=$godot_path" >> "$GITHUB_ENV"
 
       # Must run before any main-project Godot process (bootstrap, suites):
       # the Godot .NET editor import would otherwise drive the C# build.
@@ -43,6 +52,14 @@ jobs:
       - name: Bootstrap GdUnit4
         shell: bash
         run: ./scripts/bootstrap_gdunit4.sh
+
+      - name: Verify fixture SDK and rebuild root C# project
+        shell: bash
+        run: |
+          git diff -- GodotE2E.csproj
+          grep -Fq 'Sdk="Godot.NET.Sdk/${{ matrix.godot }}"' GodotE2E.csproj || { echo "Expected fixture SDK Godot.NET.Sdk/${{ matrix.godot }}" >&2; exit 1; }
+          grep -Fq '<TargetFramework>net8.0</TargetFramework>' GodotE2E.csproj || { echo "Expected fixture target framework net8.0" >&2; exit 1; }
+          dotnet build GodotE2E.csproj
 
       - name: Verify clean GDScript-only bootstrap import
         shell: bash
@@ -94,6 +111,7 @@ jobs:
         run: bash tests/scripts/assert_no_e2e_children.sh
 
       - name: Verify release package contract
+        if: matrix.godot == '4.5.1'
         shell: bash
         run: bash tests/scripts/package_release_test.sh
 
@@ -101,7 +119,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-csharp-testresults
+          name: linux-${{ matrix.godot }}-csharp-testresults
           if-no-files-found: ignore
           path: tests/csharp/TestResults
 
@@ -109,15 +127,19 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: linux-test-artifacts
+          name: linux-${{ matrix.godot }}-test-artifacts
           if-no-files-found: warn
           path: |
             reports
             test_output
 
   windows:
-    name: Windows
+    name: Windows (${{ matrix.godot }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.5.1", "4.7.2"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -125,7 +147,7 @@ jobs:
       - name: Install Godot .NET
         uses: chickensoft-games/setup-godot@v2.4.1
         with:
-          version: 4.5.1
+          version: ${{ matrix.godot }}
           use-dotnet: true
 
       - name: Set up .NET 8
@@ -140,6 +162,9 @@ jobs:
           if command -v cygpath >/dev/null 2>&1; then
             godot_path="$(cygpath --windows "$godot_path")"
           fi
+          version="$("$godot_path" --version)"
+          echo "Godot: $version"
+          case "$version" in "${{ matrix.godot }}.stable.mono."*) ;; *) echo "Expected ${{ matrix.godot }} .NET, got $version" >&2; exit 1 ;; esac
           echo "GODOT_BIN=$godot_path" >> "$GITHUB_ENV"
 
       # Must run before any main-project Godot process (bootstrap, suites):
@@ -151,6 +176,14 @@ jobs:
       - name: Bootstrap GdUnit4
         shell: bash
         run: ./scripts/bootstrap_gdunit4.sh
+
+      - name: Verify fixture SDK and rebuild root C# project
+        shell: bash
+        run: |
+          git diff -- GodotE2E.csproj
+          grep -Fq 'Sdk="Godot.NET.Sdk/${{ matrix.godot }}"' GodotE2E.csproj || { echo "Expected fixture SDK Godot.NET.Sdk/${{ matrix.godot }}" >&2; exit 1; }
+          grep -Fq '<TargetFramework>net8.0</TargetFramework>' GodotE2E.csproj || { echo "Expected fixture target framework net8.0" >&2; exit 1; }
+          dotnet build GodotE2E.csproj
 
       - name: Verify clean GDScript-only bootstrap import
         shell: bash
@@ -202,7 +235,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-csharp-testresults
+          name: windows-${{ matrix.godot }}-csharp-testresults
           if-no-files-found: ignore
           path: tests/csharp/TestResults
 
@@ -210,7 +243,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-test-artifacts
+          name: windows-${{ matrix.godot }}-test-artifacts
           if-no-files-found: warn
           path: |
             reports
