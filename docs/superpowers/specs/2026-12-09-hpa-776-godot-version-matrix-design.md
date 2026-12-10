@@ -1,7 +1,7 @@
 # Godot 4.7.2 .NET CI compatibility — design specification
 
 - Linear: [HPA-776](https://linear.app/cwchanap/issue/HPA-776/godot-e2e-add-godot-472-net-coverage-without-dropping-451)
-- Status: proposed, revised after [design review](https://github.com/cwchanap/godot-e2e/pull/10#pullrequestreview-6274989789) and [follow-up review](https://github.com/cwchanap/godot-e2e/pull/10#pullrequestreview-6275253185)
+- Status: implemented and CI-verified, revised after [design review](https://github.com/cwchanap/godot-e2e/pull/10#pullrequestreview-6274989789) and [follow-up review](https://github.com/cwchanap/godot-e2e/pull/10#pullrequestreview-6275253185)
 - Baseline: main at `7433475f4f13f80020867e096aad794716ab048e`; [successful existing CI run](https://github.com/cwchanap/godot-e2e/actions/runs/39106446376)
 - Companion: [implementation plan](../plans/2026-12-09-hpa-776-godot-version-matrix.md)
 
@@ -20,7 +20,7 @@ Prove the existing out-of-process GDScript/GdUnit4 and C#/gdUnit4Net harness wor
 
 Add a two-value matrix to each existing job (`linux`, `windows`), with explicit OS/version job names, `fail-fast: false`, no allowed failure, and no reusable-workflow abstraction. Keep `release.needs: [linux, windows]` unchanged; both entire matrices must succeed before publishing. Run the engine-independent packaging contract only on Linux 4.5.1. Existing release archive contents and tag handling stay unchanged. Review reports no branch protection; rulesets were independently confirmed empty, but branch protection API returned 403 to this integration. No branch protection changes are part of this work.
 
-Retain setup-godot v2.4.1, setup-dotnet v4, .NET 8, GdUnit4 6.2.1 and existing gdUnit4Net pins. [Official Godot 4.7.2 release](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) has Linux/Windows mono assets. Both [4.5.1](https://github.com/godotengine/godot/blob/4.5.1-stable/modules/mono/editor/GodotTools/GodotTools.ProjectEditor/ProjectGenerator.cs#L15) and [4.7.2](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/mono/editor/GodotTools/GodotTools.ProjectEditor/ProjectGenerator.cs#L15) use net8.0 as their minimum target. Actual compatibility remains to be proved by CI.
+Retain setup-godot v2.4.1, setup-dotnet v4, .NET 8, GdUnit4 6.2.1 and existing gdUnit4Net pins. [Official Godot 4.7.2 release](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) has Linux/Windows mono assets. Both [4.5.1](https://github.com/godotengine/godot/blob/4.5.1-stable/modules/mono/editor/GodotTools/GodotTools.ProjectEditor/ProjectGenerator.cs#L15) and [4.7.2](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/mono/editor/GodotTools/GodotTools.ProjectEditor/ProjectGenerator.cs#L15) use net8.0 as their minimum target. Compatibility is proved by the four-lane CI matrix.
 
 ### 2.2 Isolation and the editor-managed SDK
 
@@ -48,4 +48,4 @@ No new public API/protocol, package minimum or dependency upgrade, language pair
 
 ## 4. Acceptance
 
-All four matrix jobs pass with the actual exact stable mono patch logged, fresh import, passing fail-fast SDK/TFM assertions and deterministic matching fixture rebuild, both real gameplay suites running without skips, decoded rendered screenshot evidence, expected-failure diagnostics, and no surviving child. Artifacts use unique OS/version names, source pins remain unchanged, package contract passes, and release still depends on both whole matrices. The implementation agent retrieves CI results/reports using GitHub MCP; no human acceptance. See the companion plan for concrete checks. Packaged MCP runtime acceptance is in HPA-1083.
+All four matrix jobs passed with the actual exact stable mono patch logged, fresh import, passing fail-fast SDK/TFM assertions and deterministic matching fixture rebuild, both real gameplay suites running without skips, decoded rendered screenshot evidence, expected-failure diagnostics, and no surviving child. Artifacts use unique OS/version names, source pins remain unchanged, package contract passes, and release still depends on both whole matrices. The implementation agent retrieves CI results/reports using GitHub MCP; no human acceptance. See the companion plan for concrete checks. Packaged MCP runtime acceptance is in HPA-1083.
