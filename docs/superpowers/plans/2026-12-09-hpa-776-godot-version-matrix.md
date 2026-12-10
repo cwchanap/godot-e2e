@@ -21,7 +21,16 @@ case "$version" in "${{ matrix.godot }}.stable.mono."*) ;; *) echo "Expected ${{
 ```
 
   Explicit bash shell failure handling must propagate an unsuccessful invocation. Exact patch and mono check, not substring or PATH fallback.
-- [ ] Preserve pre-bootstrap root C# build; after the existing Bootstrap GdUnit4 step, log `git diff -- GodotE2E.csproj`, confirm the editor left the matching Godot.NET.Sdk version and net8.0, then run `dotnet build GodotE2E.csproj` again in both cells. One simple rebuild step per OS, not a custom SDK override. Verify in CI logs the 4.7.2 editor's rewrite and unchanged 4.5.1 baseline. If editor fails to upgrade or import/build fails, investigate before marking green. Keep checked-in fixture pin and consumer client project unchanged.
+- [ ] Preserve pre-bootstrap root C# build; after the existing Bootstrap GdUnit4 step, use one Bash rebuild step per OS with explicit fail-fast SDK and TFM checks. This is not a custom SDK override. For the current single-target fixture use fixed-string matching so dots in the version cannot be interpreted as regex wildcards:
+
+```bash
+git diff -- GodotE2E.csproj
+grep -Fq 'Sdk="Godot.NET.Sdk/${{ matrix.godot }}"' GodotE2E.csproj || { echo "Expected fixture SDK Godot.NET.Sdk/${{ matrix.godot }}" >&2; exit 1; }
+grep -Fq '<TargetFramework>net8.0</TargetFramework>' GodotE2E.csproj || { echo "Expected fixture target framework net8.0" >&2; exit 1; }
+dotnet build GodotE2E.csproj
+```
+
+  Both assertions must pass before rebuilding; either mismatch fails CI, not merely logs a warning. Verify the 4.7.2 editor's rewrite and unchanged 4.5.1 baseline in the first matrix run. If editor fails to upgrade or import/build fails, investigate before marking green. Keep checked-in fixture pin and consumer client project unchanged.
 - [ ] Retain existing clean GDScript-only import check, GDScript unit/integration suites, C# suites, expected-failure status-100 harness with five file checks, always-run survivor scan, Linux Xvfb and Windows native execution. No continue-on-error or release bypass. Use Actions logs for build/import diagnostics.
 
 ## 2. Minimal screenshot check
@@ -46,7 +55,7 @@ The implementation agent uses GitHub MCP to retrieve CI runs/jobs/logs/artifact 
 | --- | --- | --- |
 | AC1 | Both 4.5.1 jobs preserve and pass the existing full gate | CI job logs and executed GDScript/C# cases |
 | AC2 | Both 4.7.2 jobs pass the same full gate including real editor import and clean GDScript-only import | CI job logs and executed cases, no skips |
-| AC3 | Actual selected executable reports exact stable mono patch; root fixture SDK after import matches lane and is rebuilt, net8.0 remains | Inline guard, project diff/effective SDK and post-import build logs |
+| AC3 | Actual selected executable reports exact stable mono patch; enforced SDK and TFM assertions pass after import before root fixture rebuild (mismatch fails CI) | Inline version guard, project diff, successful fixed-string SDK/TFM guards and post-import build logs |
 | AC4 | Real GDScript and C# launch, action/click, state and clean shutdown; valid decoded rendered screenshot | Existing gameplay, lifecycle, and failure-artifact integration tests including strengthened PNG check and always-run survivor scan |
 | AC5 | Intentional failure harness exits 100 and verifies screenshot.png, scene_tree.json, engine_logs.json, stdout.log and stderr.log | Expected-failure step success in all four cells; version-qualified TRX and failure-artifact configuration |
 | AC6 | No shared generated project cache; existing baseline pins unchanged in git and package contract passes | Matrix/installer cache design, committed diff and Linux 4.5.1 package test |
