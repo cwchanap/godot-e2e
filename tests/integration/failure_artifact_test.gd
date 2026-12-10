@@ -27,10 +27,9 @@ func test_missing_node_raw_command_writes_failure_artifacts() -> void:
 	assert_bool(FileAccess.file_exists(screenshot_path)).is_true()
 	var screenshot := Image.load_from_file(screenshot_path)
 	assert_object(screenshot).is_not_null()
-	if screenshot == null:
-		return
-	assert_int(screenshot.get_width()).is_greater(0)
-	assert_int(screenshot.get_height()).is_greater(0)
+	if screenshot != null:
+		assert_int(screenshot.get_width()).is_greater(0)
+		assert_int(screenshot.get_height()).is_greater(0)
 	assert_bool(FileAccess.file_exists(artifact_directory + "/scene_tree.json")).is_true()
 	assert_bool(FileAccess.file_exists(artifact_directory + "/engine_logs.json")).is_true()
 
